@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clínica – Reserva de citas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14313a;--muted:#5d747b;--paper:#f3f6f5;--card:#fff;--line:#d5e0de;--teal:#0f766e;--amber:#b45309;--slate:#475569;--red:#b42318;--green:#15803d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+h1{font-size:1.6rem}h2{font-size:1.15rem;margin-bottom:.75rem}
+header{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;justify-content:space-between;padding:1rem 1.5rem;background:var(--ink);color:#fff}
+header p{margin:0;color:#a9c3c8;font-size:.85rem}
+#leds{display:flex;flex-wrap:wrap;gap:.4rem .9rem;font-size:.8rem}
+.led{display:flex;align-items:center;gap:.35rem}
+.led i{width:.6rem;height:.6rem;border-radius:50%;background:#6b7f84}
+.led.ok i{background:#34d399;box-shadow:0 0 0 3px #34d39933}
+.led.down i{background:#f87171;box-shadow:0 0 0 3px #f8717133}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.25rem;padding:1.25rem 1.5rem;max-width:1200px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.1rem}
+.full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;font-weight:500;color:var(--muted);border-bottom:1px solid var(--line);padding:.4rem .5rem}
+td{padding:.55rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+tr.slot{cursor:pointer}
+tr.slot:hover td{background:#eef5f3}
+tr.slot.sel td{background:#d9ece8}
+.tag{display:inline-block;padding:.05rem .5rem;border-radius:3px;font-size:.78rem;font-weight:500;color:#fff}
+.DISPONIBLE,.APROBADO,.ENVIADA{background:var(--teal)}.BLOQUEADA{background:var(--amber)}
+.CONFIRMADA{background:var(--slate)}.RECHAZADO{background:var(--red)}.REEMBOLSADO{background:var(--amber)}
+label{display:block;font-weight:500;margin:.8rem 0 .25rem}
+input,select{width:100%;padding:.55rem .6rem;border:1px solid var(--line);border-radius:4px;font:inherit;background:#fff;color:var(--ink)}
+:focus-visible{outline:3px solid #0f766e66;outline-offset:1px}
+button{font:inherit;font-weight:500;border:0;border-radius:4px;padding:.6rem 1rem;cursor:pointer;background:var(--teal);color:#fff}
+button.sec{background:#e3ecea;color:var(--ink)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+.hint{color:var(--muted);font-size:.82rem;margin:.25rem 0 0}
+#resultado{margin-top:1rem;padding:.8rem;border-radius:4px;border-left:4px solid var(--line);background:#f6faf9;font-size:.88rem;white-space:pre-wrap;display:none}
+#resultado.ok{border-color:var(--green);display:block}
+#resultado.err{border-color:var(--red);display:block}
+.tabs{display:flex;gap:.25rem;margin-bottom:.75rem;flex-wrap:wrap}
+.tabs button{background:transparent;color:var(--muted);border-bottom:2px solid transparent;border-radius:0;padding:.4rem .8rem}
+.tabs button.on{color:var(--ink);border-color:var(--teal)}
+.vacio{color:var(--muted);padding:.8rem .5rem}
+details{margin-top:1rem}summary{cursor:pointer;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.led i{transition:background .3s}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Reserva de citas médicas</h1><p>Consola del sistema de 6 microservicios</p></div>
+  <div id="leds" aria-label="Estado de los servicios"></div>
+</header>
+
+<main>
+  <section>
+    <h2>Agenda disponible</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Médico</th><th>Especialidad</th><th>Fecha</th><th>Precio</th><th>Estado</th></tr></thead>
+      <tbody id="citas"></tbody>
+    </table></div>
+    <div class="row"><button class="sec" id="btnReiniciar">Restaurar citas de prueba</button></div>
+  </section>
+
+  <section>
+    <h2>Reservar cita</h2>
+    <p id="seleccion" class="hint">Elige una cita en la agenda.</p>
+    <label for="paciente">Paciente</label>
+    <select id="paciente"></select>
+    <label for="tarjeta">Número de tarjeta</label>
+    <input id="tarjeta" value="4242 4242 4242 4242" inputmode="numeric" autocomplete="off">
+    <p class="hint">Una tarjeta que termine en 0000 será rechazada y la cita volverá a quedar disponible.</p>
+    <div class="row"><button id="btnReservar" disabled>Reservar y pagar</button></div>
+    <div id="resultado" role="status"></div>
+    <details>
+      <summary>Registrar paciente nuevo</summary>
+      <label for="pNombre">Nombre</label><input id="pNombre">
+      <label for="pEmail">Correo</label><input id="pEmail" type="email">
+      <div class="row"><button class="sec" id="btnPaciente">Guardar paciente</button></div>
+    </details>
+  </section>
+
+  <section class="full">
+    <h2>Resultados de los servicios</h2>
+    <div class="tabs" role="tablist">
+      <button class="on" data-t="notif">Notificaciones (Worker A)</button>
+      <button data-t="audit">Auditoría y facturas (Worker B)</button>
+      <button data-t="pagos">Pagos</button>
+      <button data-t="mq">Pruebas de RabbitMQ</button>
+    </div>
+    <div class="scroll" id="panel"></div>
+  </section>
+</main>
+
+<script>
+const API = {cat:"http://localhost:8001", usr:"http://localhost:8002", orq:"http://localhost:8003",
+             pag:"http://localhost:8004", wa:"http://localhost:8005", wb:"http://localhost:8006"};
+const SERVICIOS = [["Catálogo",API.cat],["Pacientes",API.usr],["Orquestador",API.orq],["Pagos",API.pag],["Worker A",API.wa],["Worker B",API.wb]];
+const $ = id => document.getElementById(id);
+let citaSel = null, tabActual = "notif";
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "class" ? n.className = v : n.setAttribute(k, v);
+  kids.flat().forEach(c => n.append(c instanceof Node ? c : document.createTextNode(c ?? "")));
+  return n;
+}
+const tag = e => el("span", {class: "tag " + e}, e);
+const dinero = n => "$" + Number(n).toFixed(2);
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  let data = null;
+  try { data = await r.json(); } catch (_) {}
+  return {ok: r.ok, status: r.status, data};
+}
+const post = (url, body) => api(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+
+async function estadoServicios() {
+  const cont = $("leds"); cont.replaceChildren();
+  await Promise.all(SERVICIOS.map(async ([nombre, base]) => {
+    let ok = false;
+    try { ok = (await fetch(base + "/health", {signal: AbortSignal.timeout(2500)})).ok; } catch (_) {}
+    return {nombre, ok};
+  })).then(res => res.forEach(s => cont.append(el("span", {class: "led " + (s.ok ? "ok" : "down")}, el("i"), s.nombre))));
+}
+
+async function cargarCitas() {
+  const tb = $("citas"); tb.replaceChildren();
+  let r; try { r = await api(API.cat + "/citas"); } catch (_) { r = {ok: false}; }
+  if (!r.ok) { tb.append(el("tr", {}, el("td", {colspan: 5, class: "vacio"}, "No se pudo conectar con el servicio de catálogo (:8001)."))); return; }
+  r.data.forEach(c => {
+    const tr = el("tr", {class: "slot" + (citaSel?.id === c.id ? " sel" : "")},
+      el("td", {}, c.medico), el("td", {}, c.especialidad), el("td", {}, c.fecha_hora), el("td", {}, dinero(c.precio)), el("td", {}, tag(c.estado)));
+    tr.onclick = () => {
+      if (c.estado !== "DISPONIBLE") return;
+      citaSel = c; $("seleccion").textContent = `${c.medico} · ${c.fecha_hora} · ${dinero(c.precio)}`;
+      $("btnReservar").disabled = false; cargarCitas();
+    };
+    tb.append(tr);
+  });
+}
+
+async function cargarPacientes() {
+  const sel = $("paciente"); const previo = sel.value; sel.replaceChildren();
+  try {
+    const r = await api(API.usr + "/pacientes");
+    r.data.filter(p => p.activo).forEach(p => sel.append(el("option", {value: p.id}, `${p.nombre} (${p.email})`)));
+    if (previo) sel.value = previo;
+  } catch (_) { sel.append(el("option", {}, "Servicio de pacientes no disponible")); }
+}
+
+function mostrar(ok, texto) { const b = $("resultado"); b.className = ok ? "ok" : "err"; b.textContent = texto; }
+
+$("btnReservar").onclick = async () => {
+  if (!citaSel) return;
+  $("btnReservar").disabled = true; mostrar(true, "Procesando reserva…");
+  try {
+    const r = await post(API.orq + "/reservas", {paciente_id: +$("paciente").value, cita_id: citaSel.id, tarjeta: $("tarjeta").value});
+    if (r.ok) {
+      mostrar(true, `Reserva confirmada.\nPago #${r.data.pago_id} por ${dinero(r.data.monto)}.\n` +
+        (r.data.evento_publicado ? "Evento enviado a RabbitMQ." : "La reserva se guardó, pero RabbitMQ no está disponible."));
+      citaSel = null; $("seleccion").textContent = "Elige una cita en la agenda.";
+    } else {
+      const d = r.data?.detail;
+      const msg = typeof d === "object" ? [d.mensaje, d.motivo, d.compensacion].filter(Boolean).join("\n") : (Array.isArray(d) ? "Revisa los datos ingresados." : d);
+      mostrar(false, `Error ${r.status}: ${msg || "No se pudo completar la reserva."}`);
+      if (r.status !== 409) $("btnReservar").disabled = !citaSel;
+    }
+  } catch (_) { mostrar(false, "No se pudo conectar con el orquestador (:8003). Revisa que esté en ejecución."); $("btnReservar").disabled = false; }
+  cargarCitas(); cargarPanel();
+};
+
+$("btnPaciente").onclick = async () => {
+  const r = await post(API.usr + "/pacientes", {nombre: $("pNombre").value, email: $("pEmail").value});
+  if (r.ok) { $("pNombre").value = $("pEmail").value = ""; cargarPacientes(); mostrar(true, "Paciente registrado."); }
+  else mostrar(false, r.status === 409 ? "Ya existe un paciente con ese correo." : "Escribe un nombre y un correo válido.");
+};
+$("btnReiniciar").onclick = async () => { await post(API.cat + "/seed/reiniciar"); citaSel = null; $("btnReservar").disabled = true; cargarCitas(); };
+
+function tabla(cols, filas, vacio) {
+  if (!filas.length) return el("p", {class: "vacio"}, vacio);
+  return el("table", {}, el("thead", {}, el("tr", {}, cols.map(c => el("th", {}, c[0])))),
+    el("tbody", {}, filas.map(f => el("tr", {}, cols.map(c => el("td", {}, c[1](f)))))));
+}
+
+async function cargarPanel() {
+  const p = $("panel"); p.replaceChildren();
+  try {
+    if (tabActual === "notif") {
+      const r = await api(API.wa + "/notificaciones");
+      p.append(tabla([["Fecha", n => n.creada_en], ["Para", n => n.destinatario], ["Mensaje", n => n.mensaje], ["Estado", n => tag(n.estado)]], r.data,
+        "Sin notificaciones. Si el Worker A estuvo apagado, aparecerán al encenderlo."));
+    } else if (tabActual === "audit") {
+      const r = await api(API.wb + "/auditoria");
+      p.append(tabla([["Fecha", a => a.creada_en], ["Factura", a => a.factura], ["Cita", a => "#" + a.cita_id], ["Monto", a => dinero(a.monto)], ["Evento", a => a.tipo_evento]], r.data,
+        "Sin registros de auditoría todavía."));
+    } else if (tabActual === "pagos") {
+      const r = await api(API.pag + "/pagos");
+      p.append(tabla([["Fecha", x => x.creado_en], ["Cita", x => "#" + x.cita_id], ["Tarjeta", x => "•••• " + x.tarjeta_ultimos4], ["Monto", x => dinero(x.monto)], ["Estado", x => tag(x.estado)], ["Motivo", x => x.motivo || ""]], r.data,
+        "Sin pagos registrados."));
+    } else {
+      p.append(el("p", {}, "Publica un evento con JSON inválido. Cada consumidor lo intenta 3 veces y luego lo manda a su cola *.dlq (revísalo en http://localhost:15672)."),
+        el("div", {class: "row"}, btn("Enviar evento inválido", enviarInvalido), btn("Ver estado Worker A", () => estadoWorker(API.wa, "Worker A")), btn("Ver estado Worker B", () => estadoWorker(API.wb, "Worker B"))),
+        el("pre", {id: "salidaMq"}, ""));
+    }
+  } catch (_) { p.append(el("p", {class: "vacio"}, "No se pudo consultar este servicio. Revisa que esté en ejecución.")); }
+}
+const btn = (t, fn) => { const b = el("button", {class: "sec"}, t); b.onclick = fn; return b; };
+async function enviarInvalido() { const r = await post(API.orq + "/eventos/prueba-fallo"); $("salidaMq").textContent = r.ok ? r.data.mensaje : "RabbitMQ no está disponible."; }
+async function estadoWorker(base, n) { try { const r = await api(base + "/estado"); $("salidaMq").textContent = n + ": " + JSON.stringify(r.data, null, 2); } catch (_) { $("salidaMq").textContent = n + " no responde."; } }
+
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+  tabActual = b.dataset.t; cargarPanel();
+});
+
+cargarCitas(); cargarPacientes(); cargarPanel(); estadoServicios();
+setInterval(estadoServicios, 5000);
+setInterval(() => { cargarCitas(); if (tabActual !== "mq") cargarPanel(); }, 8000);
+</script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+{
+  "info": {
+    "name": "Proyecto SOA - Citas médicas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Salud del orquestador",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8003/health"
+      }
+    },
+    {
+      "name": "1. Listar citas",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8001/citas"
+      }
+    },
+    {
+      "name": "1. Listar pacientes",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8002/pacientes"
+      }
+    },
+    {
+      "name": "E1. Flujo feliz - reservar cita 1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8003/reservas",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paciente_id\": 1,\n  \"cita_id\": 1,\n  \"tarjeta\": \"4242424242424242\"\n}"
+        }
+      }
+    },
+    {
+      "name": "E2. Rollback - tarjeta rechazada (cita 2)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8003/reservas",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paciente_id\": 1,\n  \"cita_id\": 2,\n  \"tarjeta\": \"4000000000000000\"\n}"
+        }
+      }
+    },
+    {
+      "name": "E2. Verificar cita 2 = DISPONIBLE",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8001/citas/2"
+      }
+    },
+    {
+      "name": "E3. Reserva con consumidor apagado (cita 3)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8003/reservas",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paciente_id\": 2,\n  \"cita_id\": 3,\n  \"tarjeta\": \"4242424242424242\"\n}"
+        }
+      }
+    },
+    {
+      "name": "E3. Notificaciones procesadas (Worker A)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8005/notificaciones"
+      }
+    },
+    {
+      "name": "E3. Auditoría (Worker B)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8006/auditoria"
+      }
+    },
+    {
+      "name": "E4. Evento inválido -> DLQ",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8003/eventos/prueba-fallo"
+      }
+    },
+    {
+      "name": "E4. Reserva con email 'fallo' (paciente 3, cita 4) -> DLQ en Worker A",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8003/reservas",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paciente_id\": 3,\n  \"cita_id\": 4,\n  \"tarjeta\": \"4242424242424242\"\n}"
+        }
+      }
+    },
+    {
+      "name": "E4. Estado del consumidor A",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8005/estado"
+      }
+    },
+    {
+      "name": "Reiniciar citas de prueba",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8001/seed/reiniciar"
+      }
+    },
+    {
+      "name": "Listar pagos",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "http://localhost:8004/pagos"
+      }
+    }
+  ]
+}
