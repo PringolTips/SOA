@@ -2,7 +2,7 @@
 
 ## 1. Datos del alumno
 Vega Angeles Christopher - 22140787 
-Moya Arreola Cristian    - 22140756
+Moya Arreola Cristian    - 22140757
 
 ## 2. Descripción y Arquitectura del Sistema
 Una clínica permite a sus pacientes **reservar citas médicas con pago en línea**. Para reservar hay que
